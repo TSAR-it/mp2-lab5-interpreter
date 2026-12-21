@@ -91,8 +91,8 @@ double TCalculator::Execute(const std::string& expression)
       continue;
     }
 
-    // Для 3a и ab сначала обрабатываем '*', а букву читаем на следующем шаге.
-    if (state == State::ExpectOperator && IsVariable(symbol))
+    // Для 3a и 3(a+1) сначала обрабатываем '*', оставляя символ на следующий шаг.
+    if (state == State::ExpectOperator && (IsVariable(symbol) || symbol == '('))
       symbol = '*';
     else
       ++pos;

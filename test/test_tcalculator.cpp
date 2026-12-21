@@ -221,16 +221,30 @@ TEST(Calculator, rejects_missing_operator)
   EXPECT_THROW(calc.Execute("1 2"), std::invalid_argument);
 }
 
-TEST(Calculator, rejects_implicit_product)
+TEST(Calculator, coefficient_before_group)
 {
   TCalculator calc;
-  EXPECT_THROW(calc.Execute("2(3)"), std::invalid_argument);
+  EXPECT_DOUBLE_EQ(36, calc.Execute("9(3+1)"));
 }
 
-TEST(Calculator, rejects_two_groups)
+TEST(Calculator, multiplies_adjacent_groups)
 {
   TCalculator calc;
-  EXPECT_THROW(calc.Execute("(2)(3)"), std::invalid_argument);
+  EXPECT_DOUBLE_EQ(25, calc.Execute("(2+3)(4+1)"));
+}
+
+TEST(Calculator, variable_before_group)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+  EXPECT_DOUBLE_EQ(8, calc.Execute("a(b+1)"));
+}
+
+TEST(Calculator, implicit_group_product_respects_power_and_spaces)
+{
+  TCalculator calc;
+  EXPECT_DOUBLE_EQ(18, calc.Execute("2 (1+2)^2"));
 }
 
 TEST(Calculator, rejects_invalid_operator)
