@@ -1,0 +1,2 @@
+add_executable(sample_interpreter sample_interpreter.cpp)
+target_link_libraries(sample_interpreter PRIVATE calculator)
