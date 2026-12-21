@@ -16,7 +16,7 @@ namespace
 
   bool IsVariable(char symbol)
   {
-    return symbol >= 'a' && symbol <= 'z';
+    return symbol >= 'a' && symbol <= 'z' && symbol != 'e';
   }
 
   int Priority(char operation)
@@ -74,7 +74,7 @@ double TCalculator::Execute(const std::string& expression)
     pos = expression.find_first_not_of(spaces);
     name = expression[pos];
     if (!IsVariable(name) || expression.find_first_not_of(spaces, pos + 1) != equal)
-      throw std::invalid_argument("Слева от = должна быть одна буква от a до z");
+      throw std::invalid_argument("Слева от = должна быть одна буква от a до z, кроме e");
     pos = equal + 1;
   }
 
@@ -84,6 +84,8 @@ double TCalculator::Execute(const std::string& expression)
   while (pos < expression.size())
   {
     char symbol = expression[pos];
+    if (symbol == 'e' || symbol == 'E')
+      throw std::invalid_argument("Буква e допустима только в научной записи числа");
     // Петля в обоих состояниях: читаем один пробельный символ, сохраняя state.
     if (spaces.find(symbol) != std::string_view::npos)
     {
@@ -116,7 +118,7 @@ double TCalculator::Execute(const std::string& expression)
       }
       else if ((symbol >= '0' && symbol <= '9') || symbol == '.')
       {
-        // 3e2 — число, а в 3e буква e остаётся отдельной переменной.
+        // Считываем число целиком, включая показатель степени в записи 3e-2.
         const char* begin = expression.data() + pos - 1;
         const char* end = expression.data() + expression.size();
         double number;

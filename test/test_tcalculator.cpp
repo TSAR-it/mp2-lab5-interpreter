@@ -37,13 +37,14 @@ TEST(Calculator, zero_is_a_defined_value)
   EXPECT_DOUBLE_EQ(0, calc.Execute("z"));
 }
 
-TEST(Calculator, has_separate_slots_for_all_letters)
+TEST(Calculator, has_separate_slots_for_allowed_letters)
 {
   TCalculator calc;
-  for (char name = 'a'; name <= 'z'; ++name)
+  const std::string names = "abcdfghijklmnopqrstuvwxyz";
+  for (char name : names)
     calc.Execute(std::string(1, name) + "=" + std::to_string(name - 'a'));
 
-  for (char name = 'a'; name <= 'z'; ++name)
+  for (char name : names)
     EXPECT_DOUBLE_EQ(name - 'a', calc.Execute(std::string(1, name)));
 }
 
@@ -420,12 +421,28 @@ TEST(Calculator, spaced_product)
   EXPECT_DOUBLE_EQ(18, calc.Execute("3 a b"));
 }
 
-TEST(Calculator, distinguishes_variable_e_from_scientific_notation)
+TEST(Calculator, rejects_assignment_to_e)
 {
   TCalculator calc;
-  calc.Execute("e=4");
+  EXPECT_THROW(calc.Execute("e = 4"), std::invalid_argument);
+}
 
-  EXPECT_DOUBLE_EQ(312, calc.Execute("3e + 3e2"));
+TEST(Calculator, rejects_e_as_a_variable)
+{
+  TCalculator calc;
+  EXPECT_THROW(calc.Execute("3*e"), std::invalid_argument);
+}
+
+TEST(Calculator, rejects_missing_scientific_exponent)
+{
+  TCalculator calc;
+  EXPECT_THROW(calc.Execute("3e"), std::invalid_argument);
+}
+
+TEST(Calculator, accepts_scientific_notation_with_both_cases)
+{
+  TCalculator calc;
+  EXPECT_DOUBLE_EQ(300.03, calc.Execute("3e2 + 3E-2"));
 }
 
 TEST(Calculator, rejects_missing_exponent)
