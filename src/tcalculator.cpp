@@ -4,6 +4,7 @@
 #include <cmath>
 #include <charconv>
 #include <stdexcept>
+#include <string_view>
 
 namespace
 {
@@ -64,7 +65,7 @@ namespace
 
 double TCalculator::Execute(const std::string& expression)
 {
-  const char* spaces = " \t\n\r\f\v";
+  constexpr std::string_view spaces = " \t\n\r\f\v";
   size_t pos = 0;
   char name = 0;
   size_t equal = expression.find('=');
@@ -80,9 +81,16 @@ double TCalculator::Execute(const std::string& expression)
   TStack<double> numbers;
   TStack<char> operations;
   State state = State::ExpectOperand;
-  while ((pos = expression.find_first_not_of(spaces, pos)) != std::string::npos)
+  while (pos < expression.size())
   {
     char symbol = expression[pos];
+    // Петля в обоих состояниях: читаем один пробельный символ, сохраняя state.
+    if (spaces.find(symbol) != std::string_view::npos)
+    {
+      ++pos;
+      continue;
+    }
+
     // Для 3a и ab сначала обрабатываем '*', а букву читаем на следующем шаге.
     if (state == State::ExpectOperator && IsVariable(symbol))
       symbol = '*';

@@ -53,11 +53,13 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### Управление разбором
 
-В начале выражения автомат ждёт операнд. Число считывается целиком, пробелы между элементами пропускаются.
+В начале выражения автомат ждёт операнд. Число считывается целиком, каждый пробельный символ между элементами сдвигает позицию на один шаг. Состояние и оба стека при этом сохраняются.
 
 ```mermaid
 stateDiagram-v2
     [*] --> ExpectOperand
+    ExpectOperand --> ExpectOperand: пробельный символ
+    ExpectOperator --> ExpectOperator: пробельный символ
     ExpectOperand --> ExpectOperand: унарный знак или открывающая скобка
     ExpectOperand --> ExpectOperator: число или переменная
     ExpectOperator --> ExpectOperand: бинарная операция или пропущенное умножение
@@ -67,6 +69,8 @@ stateDiagram-v2
 
 | Состояние | Вход | Действие | Следующее состояние |
 | --- | --- | --- | --- |
+| ExpectOperand | Пробельный символ | Сдвинуть позицию на один символ | ExpectOperand |
+| ExpectOperator | Пробельный символ | Сдвинуть позицию на один символ | ExpectOperator |
 | ExpectOperand | Число или переменная | Положить значение в стек чисел | ExpectOperator |
 | ExpectOperand | `(` | Положить скобку в стек операций | ExpectOperand |
 | ExpectOperand | `+` или `-` | Пропустить плюс, записать минус как `~` | ExpectOperand |

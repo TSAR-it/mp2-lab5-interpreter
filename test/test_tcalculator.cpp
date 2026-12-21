@@ -430,3 +430,16 @@ TEST(Calculator, undefined_factor_does_not_change_assignment)
   EXPECT_THROW(calc.Execute("a=ab"), std::invalid_argument);
   EXPECT_DOUBLE_EQ(2, calc.Execute("a"));
 }
+
+TEST(Calculator, whitespace_preserves_operand_state)
+{
+  TCalculator calc;
+  EXPECT_DOUBLE_EQ(-6, calc.Execute("  2*  -\t ( 3)"));
+}
+
+TEST(Calculator, whitespace_preserves_operator_state)
+{
+  TCalculator calc;
+  calc.Execute("a = 4");
+  EXPECT_DOUBLE_EQ(14, calc.Execute("3 \t a  + 2  "));
+}
