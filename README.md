@@ -10,7 +10,7 @@
 cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
-./build/samples/sample_interpreter
+./build/sample_interpreter
 ```
 
 Последняя команда запускает программу в Linux. Пример сеанса
