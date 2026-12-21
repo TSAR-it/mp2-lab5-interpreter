@@ -2,7 +2,7 @@
 #include "tstack.h"
 
 #include <cmath>
-#include <sstream>
+#include <charconv>
 #include <stdexcept>
 
 namespace
@@ -64,21 +64,31 @@ namespace
 
 double TCalculator::Execute(const std::string& expression)
 {
-  std::istringstream input(expression);
+  const char* spaces = " \t\n\r\f\v";
+  size_t pos = 0;
   char name = 0;
-  if (expression.find('=') != std::string::npos)
+  size_t equal = expression.find('=');
+  if (equal != std::string::npos)
   {
-    char sign;
-    if (!(input >> name >> sign) || !IsVariable(name) || sign != '=')
+    pos = expression.find_first_not_of(spaces);
+    name = expression[pos];
+    if (!IsVariable(name) || expression.find_first_not_of(spaces, pos + 1) != equal)
       throw std::invalid_argument("Слева от = должна быть одна буква от a до z");
+    pos = equal + 1;
   }
 
   TStack<double> numbers;
   TStack<char> operations;
   State state = State::ExpectOperand;
-  char symbol;
-  while (input >> symbol)
+  while ((pos = expression.find_first_not_of(spaces, pos)) != std::string::npos)
   {
+    char symbol = expression[pos];
+    // Для 3a и ab сначала обрабатываем '*', а букву читаем на следующем шаге.
+    if (state == State::ExpectOperator && IsVariable(symbol))
+      symbol = '*';
+    else
+      ++pos;
+
     if (state == State::ExpectOperand)
     {
       if (symbol == '(' || symbol == '-' || symbol == '+')
@@ -98,10 +108,14 @@ double TCalculator::Execute(const std::string& expression)
       }
       else if ((symbol >= '0' && symbol <= '9') || symbol == '.')
       {
-        input.putback(symbol);
+        // 3e2 — число, а в 3e буква e остаётся отдельной переменной.
+        const char* begin = expression.data() + pos - 1;
+        const char* end = expression.data() + expression.size();
         double number;
-        if (!(input >> number))
+        auto parsed = std::from_chars(begin, end, number);
+        if (parsed.ec != std::errc{})
           throw std::invalid_argument("Некорректное число");
+        pos = parsed.ptr - expression.data();
         numbers.Push(number);
       }
       else

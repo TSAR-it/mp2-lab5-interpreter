@@ -310,3 +310,123 @@ TEST(Calculator, rejects_overflow)
   TCalculator calc;
   EXPECT_THROW(calc.Execute("10^9999"), std::domain_error);
 }
+
+TEST(Calculator, coefficient)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_DOUBLE_EQ(6, calc.Execute("3a"));
+}
+
+TEST(Calculator, variable_product)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(6, calc.Execute("ab"));
+}
+
+TEST(Calculator, variable_exponent)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(8, calc.Execute("a^b"));
+}
+
+TEST(Calculator, implicit_product_after_power)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(12, calc.Execute("a^2b"));
+}
+
+TEST(Calculator, power_before_implicit_product)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_DOUBLE_EQ(12, calc.Execute("3a^2"));
+}
+
+TEST(Calculator, chain_of_products)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(-36, calc.Execute("-2ab^2"));
+}
+
+TEST(Calculator, same_priority_as_explicit_multiplication)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_DOUBLE_EQ(8, calc.Execute("12/3a"));
+}
+
+TEST(Calculator, fractional_coefficient)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_DOUBLE_EQ(2.5, calc.Execute("1.25a"));
+}
+
+TEST(Calculator, product_after_group)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(10, calc.Execute("(a+b)a"));
+}
+
+TEST(Calculator, assignment_with_implicit_product)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(12, calc.Execute("a = 3a + ab"));
+}
+
+TEST(Calculator, spaced_product)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+  calc.Execute("b=3");
+
+  EXPECT_DOUBLE_EQ(18, calc.Execute("3 a b"));
+}
+
+TEST(Calculator, distinguishes_variable_e_from_scientific_notation)
+{
+  TCalculator calc;
+  calc.Execute("e=4");
+
+  EXPECT_DOUBLE_EQ(312, calc.Execute("3e + 3e2"));
+}
+
+TEST(Calculator, rejects_missing_exponent)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_THROW(calc.Execute("a^"), std::invalid_argument);
+}
+
+TEST(Calculator, undefined_factor_does_not_change_assignment)
+{
+  TCalculator calc;
+  calc.Execute("a=2");
+
+  EXPECT_THROW(calc.Execute("a=ab"), std::invalid_argument);
+  EXPECT_DOUBLE_EQ(2, calc.Execute("a"));
+}
