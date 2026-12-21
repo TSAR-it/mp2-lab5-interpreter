@@ -10,8 +10,8 @@ namespace
 {
   enum class State
   {
-    ExpectOperand,
-    ExpectOperator
+    ExpectOperand,  // начало выражения, позиция после операции или открывающей скобки
+    ExpectOperator  // уже прочитано число, переменная или выражение в скобках
   };
 
   bool IsVariable(char symbol)
@@ -19,6 +19,8 @@ namespace
     return symbol >= 'a' && symbol <= 'z' && symbol != 'e';
   }
 
+  // Чем больше число, тем раньше выполняется операция.
+  // Например, в -2^2 сначала вычисляем степень, затем меняем знак.
   int Priority(char operation)
   {
     switch (operation)
@@ -31,6 +33,7 @@ namespace
     }
   }
 
+  // Заменяем один или два операнда на вершине стека результатом операции.
   void Apply(char operation, TStack<double>& numbers)
   {
     // Правый операнд попал в стек последним.
@@ -67,19 +70,12 @@ double TCalculator::Execute(const std::string& expression)
 {
   constexpr std::string_view spaces = " \t\n\r\f\v";
   size_t pos = 0;
-  char name = 0;
-  size_t equal = expression.find('=');
-  if (equal != std::string::npos)
-  {
-    pos = expression.find_first_not_of(spaces);
-    name = expression[pos];
-    if (!IsVariable(name) || expression.find_first_not_of(spaces, pos + 1) != equal)
-      throw std::invalid_argument("Слева от = должна быть одна буква от a до z, кроме e");
-    pos = equal + 1;
-  }
+  char name = 0; // В обычном выражении результат не записываем в переменную.
+  bool atStart = true;
 
-  TStack<double> numbers;
-  TStack<char> operations;
+  // Эти стеки существуют только во время выполнения одной команды.
+  TStack<double> numbers;  // операнды и промежуточные результаты
+  TStack<char> operations; // отложенные операции и открывающие скобки
   State state = State::ExpectOperand;
   while (pos < expression.size())
   {
@@ -92,6 +88,26 @@ double TCalculator::Execute(const std::string& expression)
       ++pos;
       continue;
     }
+
+    // Только первая буква команды может быть слева от '='.
+    // В "a + 1" оставляем a для чтения, а в "a = 1" переходим к правой части.
+    if (atStart)
+    {
+      atStart = false;
+      if (IsVariable(symbol))
+      {
+        size_t next = expression.find_first_not_of(spaces, pos + 1);
+        if (next != std::string::npos && expression[next] == '=')
+        {
+          name = symbol;
+          pos = next + 1;
+          continue;
+        }
+      }
+    }
+
+    if (symbol == '=')
+      throw std::invalid_argument("Присваивание допустимо только в начале команды после имени переменной");
 
     // Для 3a и 3(a+1) сначала обрабатываем '*', оставляя символ на следующий шаг.
     if (state == State::ExpectOperator && (IsVariable(symbol) || symbol == '('))
@@ -125,6 +141,7 @@ double TCalculator::Execute(const std::string& expression)
         auto parsed = std::from_chars(begin, end, number);
         if (parsed.ec != std::errc{})
           throw std::invalid_argument("Некорректное число");
+        // parsed.ptr указывает за последнюю цифру. Возвращаемся к индексу в строке.
         pos = parsed.ptr - expression.data();
         numbers.Push(number);
       }
@@ -135,6 +152,8 @@ double TCalculator::Execute(const std::string& expression)
     }
     else if (symbol == ')')
     {
+      // Вычисляем только содержимое ближайшей пары скобок.
+      // Его результат уже в стеке чисел, поэтому продолжаем ждать оператор.
       while (!operations.IsEmpty() && operations.Top() != '(')
         Apply(operations.Pop(), numbers);
       if (operations.IsEmpty())
@@ -146,7 +165,8 @@ double TCalculator::Execute(const std::string& expression)
       if (Priority(symbol) == 0 || symbol == '~')
         throw std::invalid_argument("Ожидалась операция или закрывающая скобка");
 
-      // При равном приоритете только степень вычисляется справа налево.
+      // Сначала выполняем операции с более высоким приоритетом.
+      // При равном приоритете откладываем только степень: 2^3^2 = 2^(3^2).
       while (!operations.IsEmpty())
       {
         int top = Priority(operations.Top());
@@ -162,6 +182,7 @@ double TCalculator::Execute(const std::string& expression)
   if (state == State::ExpectOperand)
     throw std::invalid_argument("Не хватает операнда");
 
+  // Строка закончилась. Выполняем оставшиеся операции до опустошения стека.
   while (!operations.IsEmpty())
   {
     char operation = operations.Pop();
@@ -170,7 +191,8 @@ double TCalculator::Execute(const std::string& expression)
     Apply(operation, numbers);
   }
 
-  // При ошибке старое значение остаётся в памяти калькулятора.
+  // Записываем результат только после успешного вычисления всей правой части.
+  // Поэтому a = a + 1 читает прежнее a, а ошибка в a = 1/0 сохраняет его.
   double result = numbers.Pop();
   if (name != 0)
   {

@@ -45,6 +45,7 @@ TStack<T>& TStack<T>::operator=(const TStack& other)
 {
   if (this != &other)
   {
+    // После обмена деструктор copy освободит прежний массив этого стека.
     TStack copy(other);
     Swap(copy);
   }
@@ -82,6 +83,7 @@ void TStack<T>::Grow()
   if (capacity > maxInt / 2)
     throw "Cannot double stack capacity";
 
+  // Меняем массив только после успешного копирования всех элементов.
   TStack larger(capacity * 2);
   CopyTo(larger.pMem);
   larger.count = count;
@@ -110,6 +112,7 @@ T TStack<T>::Top() const
 {
   if (IsEmpty())
     throw "Stack is empty";
+  // Индексы начинаются с нуля, поэтому последний элемент имеет индекс count - 1.
   return pMem[count - 1];
 }
 

@@ -474,3 +474,24 @@ TEST(Calculator, whitespace_preserves_operator_state)
   calc.Execute("a = 4");
   EXPECT_DOUBLE_EQ(14, calc.Execute("3 \t a  + 2  "));
 }
+
+TEST(Calculator, accepts_spaces_around_assignment_prefix)
+{
+  TCalculator calc;
+  calc.Execute("  a \t = 7");
+  EXPECT_DOUBLE_EQ(7, calc.Execute("  a  "));
+}
+
+TEST(Calculator, rejects_assignment_after_unary_plus)
+{
+  TCalculator calc;
+  EXPECT_THROW(calc.Execute("+a=2"), std::invalid_argument);
+}
+
+TEST(Calculator, misplaced_assignment_keeps_previous_value)
+{
+  TCalculator calc;
+  calc.Execute("a=5");
+  EXPECT_THROW(calc.Execute("a + 1 = 7"), std::invalid_argument);
+  EXPECT_DOUBLE_EQ(5, calc.Execute("a"));
+}
