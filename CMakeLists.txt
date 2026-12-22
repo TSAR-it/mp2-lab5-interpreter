@@ -9,6 +9,9 @@ include(CTest)
 option(BUILD_SAMPLES "Build the console example" ON)
 
 add_subdirectory(src)
+if(BUILD_SAMPLES)
+  add_subdirectory(samples)
+endif()
 
 if(BUILD_TESTING)
   option(BUILD_GMOCK "Build Google Mock" OFF)
